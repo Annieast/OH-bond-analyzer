@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>O–H Raman → k(E), E, d(E), p, U<sub>HB</sub></title>
+  <meta name="description" content="Enter O–H Raman shift (cm⁻¹) to compute force constant k(E), local field E, bond length d(E), dipole p, and hydrogen-bond energy UHB using the provided physical model." />
+  <style>
+    :root{ --bg:#F3F7FB; --card:#FFFFFF; --text:#0B1220; --muted:#46607A; --ring:rgba(3,105,161,.28); --accent:#0EA5E9; }
+    *{box-sizing:border-box}
+    body{margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; background:var(--bg); color:var(--text)}
+    .wrap{max-width:820px; margin:auto; padding:clamp(1rem,4vw,2rem)}
+    .card{background:var(--card); border:1px solid color-mix(in oklab, var(--text) 12%, transparent); border-radius:18px; padding:clamp(1rem,3vw,1.5rem); box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    h1{font-size:clamp(1.2rem,4vw,1.8rem); margin:.2rem 0 .6rem}
+    p.muted{color:var(--muted)}
+    label{display:block; margin:.75rem 0 .35rem}
+    input{width:100%; padding:.8rem 1rem; border-radius:12px; border:1px solid color-mix(in oklab, var(--text) 18%, transparent); background:color-mix(in oklab, var(--bg) 85%, #0000); color:var(--text); font-size:1rem}
+    input:focus{outline:2px solid var(--ring); border-color:transparent}
+    .grid{display:grid; gap:.8rem; grid-template-columns:1fr}
+    @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}}
+    .box{border:1px dashed color-mix(in oklab, var(--text) 16%, transparent); border-radius:14px; padding:.8rem 1rem}
+    .big{font-weight:800; font-size:1.25rem}
+    .unit{color:var(--muted); font-size:.9rem}
+    .row{display:flex; gap:.5rem; flex-wrap:wrap; align-items:center}
+    .input-row{flex-wrap:nowrap}
+    .input-row input{flex:1 1 auto; min-width:0}
+    button{cursor:pointer; padding:.5rem .8rem; border-radius:10px; border:1px solid color-mix(in oklab, var(--text) 18%, transparent); background:transparent; color:inherit; transition:background-color .15s ease,border-color .15s ease}
+    button:hover{background: color-mix(in oklab, var(--accent) 8%, #ffffff)}
+    button:active, button[aria-pressed="true"]{background: color-mix(in oklab, var(--accent) 18%, #ffffff); border-color: color-mix(in oklab, var(--accent) 45%, transparent)}
+    button:focus-visible{outline:2px solid var(--ring)}
+    code{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace}
+    footer{margin-top:1rem; color:var(--muted); font-size:.85rem}
+    .small{font-size:.92rem}
+  .media{display:flex; justify-content:center; flex-direction:column; align-items:center;}
+    .media img{max-width:100%; height:auto; border-radius:12px; border:1px solid color-mix(in oklab, var(--text) 12%, transparent); box-shadow:0 6px 20px rgba(0,0,0,.15);} 
+    .stack40{width:40%;}
+    .media.side{flex-direction:row; justify-content:space-between; align-items:flex-start; gap:1rem}
+    .media.side .left{flex:0 0 65%; max-width:65%}
+    .media.side .right{width:35%; max-width:35%; display:flex; flex-direction:column; align-items:center}
+    .media.side .right img{width:100%}
+    /* Embed gifs within text */
+    .float-gif{float:right; width:35%; max-width:260px; margin:0 0 .6rem 1rem;}
+    .media.side .left::after{content:""; display:block; clear:both;}
+    @media(max-width:800px){ .float-gif{float:none; width:100%; max-width:100%; margin:.4rem 0;} }
+    @media(max-width:800px){ .media.side{flex-direction:column;} .media.side .right{width:100%; max-width:100%;} .media.side .left{flex:0 0 100%; max-width:100%;} } .media.side .right{width:100%;} }
+  </style>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>O–H Bond Analyzer</h1>
+
+      <label for="nu">Raman shift \(\tilde{\nu}\) (cm⁻¹)</label>
+      <div class="row input-row">
+        <input id="nu" type="number" inputmode="decimal" placeholder="e.g. 3400" min="1000" max="4000" step="1" />
+        <button id="clear">Clear</button>
+      </div>
+            <footer>use ↑/↓ to nudge \(\tilde{\nu}\) by 1 cm⁻¹. Keyboard Enter recalculates.</footer>
+      <section style="margin-top:1rem">
+        <h2 class="small">Quick check
+        <div class="row">
+          <button class="test" data-nu="3200">\(\tilde{\nu}\)=3200</button>
+          <button class="test" data-nu="3300">\(\tilde{\nu}\)=3300</button>
+          <button class="test" data-nu="3400">\(\tilde{\nu}\)=3400</button>
+          <button class="test" data-nu="3500">\(\tilde{\nu}\)=3500</button>
+          <button class="test" data-nu="3600">\(\tilde{\nu}\)=3600</button>
+        </div>
+        
+      </section>
+      
+      <div class="grid" style="margin-top:1rem">
+        <div class="box">
+          <div class="unit">0) Force constant \( k(E) \)</div>
+          <div class="big" id="kE">—</div>
+          <div class="unit" id="kEq"><details class="small"><summary>Model</summary>
+\( k(E)=\hbar\,\omega^{2}=5.54525\times10^{-5}(\tilde{\nu})^{2}\ \) <br></details></div>
+        </div>
+        <div class="box">
+          <div class="unit">1) Local electric field \( E \)</div>
+          <div class="big" id="E">—</div>
+          <div class="unit"><details class="small"><summary>Model</summary>
+\( k(E)=k(0)−\frac{∂²p}{∂d²}E \)</details></div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:.6rem">
+        <div class="box">
+          <div class="unit">2) Bond length \( d(E) \)</div>
+          <div class="big" id="dE">—</div>
+          <div class="unit"><details class="small"><summary>Model</summary>
+ \( d(E)=d(0)+\frac{E}{k(E)}\frac{∂p}{∂d} \)</details></div>
+        </div>
+        <div class="box">
+          <div class="unit">3) Dipole moment \( p \)</div>
+          <div class="big" id="p">—</div>
+          <div class="unit"><details class="small"><summary>Model</summary>\( p=p₀+\frac{∂p}{∂d}(d−d₀)+\frac{1}{2}\frac{∂²p}{∂d²}(d−d₀)² \)</details></div>
+        </div>
+      </div>
+
+      <div class="box" style="margin-top:.6rem">
+        <div class="unit">4) Hydrogen‑bond energy \(U_{HB}= -\mathbf{p}\cdot\mathbf{E} \) (reported in magnitude)</div>
+        <div class="big" id="UHB">—</div>
+        <div class="unit" id="Uunits"></div>
+      </div>
+
+      <p class="small" style="margin-top:1rem">
+      <ul>
+          <li> \(k(E)\): force constant of O-H bond <br>
+  \(k(0)\): force constant of O-H bond in free water molecules <br>
+  \(\omega\): Raman frequency <br>
+  \(p_0\): dipole moment of O-H bond in free water molecules <br>
+  \(d_0\): bond length of O-H bond in free water molecules <br>
+  \(E\): local electric field at O-H bond <br>
+            <br>
+          <li>Parameters: \(k(0)\)=762 N/m; \(d(0)\)=\(d₀\)=0.9570 Å; \(p₀\)=1.5140 D; \(\frac{∂p}{∂d}\)=7.66×10⁻¹⁹ C;<br> \(\frac{∂²p}{∂d²}\)=2.23×10⁻⁸ C/m.<br>
+            <br>
+          <li>The above calculations are based on the model reported
+            in <a href="https://doi.org/10.1038/s41467-025-58608-6" target="_blank"><i> Nat Commun </i> 16, 3447 (2025)</a><sup>*</sup>:<br>
+<br>
+            
+
+  
+      <div class="media side">
+        <div class="left">
+          <p class="small" style="margin-top:0">
+The O–H covalent bond under electrostatic confinement (such as in a hydrogen bond) can be modeled as a charged oscillator in an external electric field, where the field 
+            strength represents the strength of electrostatic confinement. The local electric field at the dipole position affects the O–H bond length, vibrational frequency, 
+            and dipole moment. Our model establishes the relationship between the O–H stretching frequency and the local electric field, bond length, dipole moment, and overall 
+            electrostatic confinement strength, providing a detailed bond analysis of water molecules in confined electrostatic environments. 
+          </p>
+        </div>
+        <div class="right">
+          <img src="free-OH-final-3.gif" alt="O–H bond vibration animation">
+          <img src="bonded-OH-final-1.gif" alt="O–H bond under confinement animation" style="margin-top:.6rem">
+        </div>
+      </div>
+            
+      </ul>
+      </p>
+
+<p style="font-size:0.8em; color:#555; margin-top:20px;">
+* If you find this tool useful, we welcome you to cite our work: Ziwei Wang <i>et al.</i> Quantifying hydrogen bonding using electrically tunable nanoconfined water. <i>Nat Commun</i> <b>16</b>, 3447 (2025). <a href="https://doi.org/10.1038/s41467-025-58608-6" target="_blank">https://doi.org/10.1038/s41467-025-58608-6</a>
+</p
+
+
+    </div>
+  </div>
+
+  <script>
+    // ===== Constants (SI unless noted) =====
+    const COEFF = 5.54525e-5;     // k(E) = COEFF * (nu)^2, with nu in cm^-1 → k in N/m
+    const K0 = 762.0;             // N/m
+    const D0_A = 0.9570;          // Å
+    const D0 = D0_A * 1e-10;      // m
+    const P0_D = 1.5140;          // Debye
+    const P0 = P0_D * 3.33564e-30;// C·m
+    const DP_D = 7.66e-19; // ∂p/∂d in C (updated)
+    const D2P_D = 2.23e-8;        // ∂²p/∂d² in C/m
+
+    // Conversions
+    const D_TO_C_M = 3.33564e-30; // 1 D in C·m
+    const J_TO_eV = 1/1.602176634e-19;
+    const NA = 6.02214076e23;
+    const KCAL_PER_KJ = 1/4.184; // kcal per kJ
+
+    // ===== Helpers =====
+    const $ = (id) => document.getElementById(id);
+    const fmt = (x, n=3) => (Math.round(x*10**n)/10**n).toFixed(n);
+
+    function computeFromNu(nu_cm1){
+      if (!Number.isFinite(nu_cm1) || nu_cm1 <= 0) return null;
+
+      // 0) Force constant from Raman shift (harmonic oscillator relation)
+      const kE = COEFF * nu_cm1 * nu_cm1; // N/m
+
+      // 1) Local electric field from Eq.(1)
+      const E = (K0 - kE) / D2P_D; // V/m
+
+      // 2) Bond length from Eq.(2)
+      const dE_m = D0 + (E / kE) * DP_D; // meters
+      const dE_A = dE_m * 1e10;          // Å
+
+      // 3) Dipole from Eq.(3)
+      const delta_d = dE_m - D0; // meters
+      const p_SI = P0 + DP_D * delta_d + 0.5 * D2P_D * delta_d * delta_d; // C·m
+      const p_D = p_SI / D_TO_C_M; // Debye
+
+      // 4) Hydrogen-bond energy from Eq.(4)
+      const U_J = Math.abs(- p_SI * E); // Joule (absolute value)
+      const U_meV = U_J * J_TO_eV * 1e3; // meV
+      const U_kJmol = U_J * NA / 1000;   // kJ/mol
+      const U_kcalmol = U_kJmol * KCAL_PER_KJ; // kcal/mol
+
+      return { kE, E, dE_A, p_SI, p_D, U_J, U_meV, U_kJmol, U_kcalmol };
+    }
+
+    function render(res){
+      if (!res){
+        $("kE").textContent = "—";
+        $("E").textContent = "—";
+        $("dE").textContent = "—";
+        $("p").textContent = "—";
+        $("UHB").textContent = "—";
+        $("Uunits").textContent = "";
+        return;
+      }
+      $("kE").textContent = `${fmt(res.kE,3)} N/m`;
+      $("E").textContent  = `${fmt(res.E/1e9,3)} V/nm`;
+      $("dE").textContent = `${fmt(res.dE_A,4)} Å`;
+      $("p").textContent  = `${fmt(res.p_D,4)} D  (${res.p_SI.toExponential(3)} C·m)`;
+      $("UHB").textContent= `${fmt(res.U_meV,2)} meV  (per bond)`;
+      $("Uunits").innerHTML = `${fmt(res.U_kJmol,2)} kJ/mol<br>${fmt(res.U_kcalmol,2)} kcal/mol`;
+    }
+
+    function go(){
+      const nu = parseFloat($("nu").value);
+      render(computeFromNu(nu));
+    }
+
+    // Events
+    $("nu").addEventListener("input", go);
+    $("nu").addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); go(); }});
+    $("clear").addEventListener("click", ()=>{ $("nu").value=""; render(null); });
+
+    // Test buttons (smoke tests)
+    Array.from(document.querySelectorAll('.test')).forEach(btn=>{
+      btn.addEventListener('click', ()=>{ $("nu").value = btn.dataset.nu; go(); });
+    });
+
+    
+  </script>
+
+
+</body>
+</html>
